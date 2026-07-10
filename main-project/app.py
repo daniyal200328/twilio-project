@@ -3,14 +3,34 @@ from twilio.twiml.messaging_response import MessagingResponse
 import os
 from datetime import datetime
 from fastapi.responses import Response
+from dotenv import load_dotenv
+from openai import AzureOpenAI
+
+
+load_dotenv()
+
+azure_client = AzureOpenAI(
+    api_key=os.getenv("AZURE_OPENAI_API_KEY"),
+    azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
+    api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
+)
+
+deployment_name = os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME")
+
+
 app = FastAPI()
 
-def get_response(msg: str) -> str:
-    """Decide what text to reply with, based on the user's message."""
+
+
+
+
+
+def get_rule_based_response(msg: str) -> str | None:
+    
     command = msg.strip().lower()
 
     if command == "hi":
-        return "Hi there! I'm your assistant bot. Type 'Help' to see what I can do."
+        return "Hi there! type 'Help' to see what I can do."
 
     elif command == "help":
         return (
@@ -38,7 +58,42 @@ def get_response(msg: str) -> str:
         return "I can respond to: Hi, Help, Time, Date, About, and Services."
 
     else:
-        return "Sorry, I didn't understand that. Type 'Help' to see available commands."
+        return None
+
+
+def get_ai_response(msg: str) -> str :
+    try:
+        ai_response = azure_client.chat.completions.create(
+            model = deployment_name,
+            
+            messages = [
+                {"role":"user", "content": msg}
+            ],
+           
+        )
+
+        ai_text = ai_response.choices[0].message.content.strip()
+
+        if not ai_text or ai_text.strip() == "":
+            return "Sorry, Nothing generated against ur response !!!, try again."
+
+        return ai_text
+
+    except Exception as e:
+        print("error = " , e)
+        return "Trouble connectin to the server, try again later.!!!"
+
+
+def get_response(msg: str) -> str:
+
+    rule_response = get_rule_based_response(msg)
+
+    if rule_response:
+        return rule_response
+    
+    return get_ai_response(msg)
+        
+    
 
 @app.post("/whatsapp")
 async def msg_reply(request: Request):
@@ -57,7 +112,9 @@ async def msg_reply(request: Request):
     print(type(twiml_response))
 
     str_msg = str(twiml_response)
+
     xml = "application/xml"
+    
     print("Sending: " + reply_text + " to " + sender)
 
     return Response(content=str_msg, media_type=xml)
