@@ -1,4 +1,13 @@
+import sys
 from database import get_connection, get_conversation_history
+
+
+def safe_print(text: str):
+    encoding = sys.stdout.encoding or 'utf-8'
+    try:
+        print(text.encode(encoding, errors='replace').decode(encoding))
+    except Exception:
+        print(text.encode('ascii', errors='replace').decode('ascii'))
 
 
 def print_table_schema():
@@ -33,7 +42,7 @@ def print_all_users():
 
     print(f"\n{len(rows)} user(s) found:")
     for row in rows:
-        print(dict(row))
+        safe_print(str(dict(row)))
 
     conn.close()
 
@@ -48,7 +57,7 @@ def print_all_messages():
 
     print(f"\n{len(rows)} message(s) found:")
     for row in rows:
-        print(dict(row))
+        safe_print(str(dict(row)))
 
     conn.close()
 
