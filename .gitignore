@@ -7,3 +7,7 @@ __pycache__/
 venv/
 
 .vscode/
+
+# Database files
+*.db
+*.sqlite3
