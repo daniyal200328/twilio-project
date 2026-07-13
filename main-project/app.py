@@ -7,6 +7,12 @@ from dotenv import load_dotenv
 from openai import AzureOpenAI
 
 
+from database import init_db, get_or_create_user, save_message
+
+
+init_db()
+
+
 load_dotenv()
 
 azure_client = AzureOpenAI(
@@ -62,12 +68,23 @@ def get_rule_based_response(msg: str) -> str | None:
 
 
 def get_ai_response(msg: str) -> str :
+
+
+
     try:
         ai_response = azure_client.chat.completions.create(
             model = deployment_name,
             
             messages = [
-                {"role":"user", "content": msg}
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a helpful, concise assistant replying to user messages over WhatsApp. "
+                        "Keep your responses friendly, clear, and brief (under 1000 characters). "
+                        "Avoid overly long lists, preambles, or excessive details unless requested."
+                    )
+                },
+                {"role": "user", "content": msg}
             ],
            
         )
@@ -86,14 +103,16 @@ def get_ai_response(msg: str) -> str :
 
 def get_response(msg: str) -> str:
 
+    if msg.strip() == "" or msg.strip() == None:
+        return "Please type something..."
+
     rule_response = get_rule_based_response(msg)
 
     if rule_response:
         return rule_response
     
     return get_ai_response(msg)
-        
-    
+
 
 @app.post("/whatsapp")
 async def msg_reply(request: Request):
@@ -105,6 +124,13 @@ async def msg_reply(request: Request):
     print("Received: " + msg + " from " + sender)
 
     reply_text = get_response(msg)
+
+    # Save user message and reply to database
+
+    user_id = get_or_create_user(sender)
+    save_message(user_id, msg, reply_text)
+    print(f"Saved message exchange for user ID: {user_id}")
+    
 
     twiml_response = MessagingResponse()
     twiml_response.message(reply_text)
@@ -118,4 +144,5 @@ async def msg_reply(request: Request):
     print("Sending: " + reply_text + " to " + sender)
 
     return Response(content=str_msg, media_type=xml)
+
 
