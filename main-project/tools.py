@@ -40,5 +40,4 @@ def get_services() -> str:
     """Use this when the user asks what services or features this bot offers."""
     return "I can tell you the time, the date, answer general questions, and more."
 
-
 all_tools = [get_time, get_date, get_greeting, get_help, get_about, get_services]

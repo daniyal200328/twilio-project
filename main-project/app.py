@@ -23,7 +23,7 @@ async def msg_reply(request: Request):
     
     print("Received: " + msg + " from " + sender)
 
-    reply_text = get_agent_response(msg)
+    reply_text = get_agent_response(msg, sender)
 
     user_id = get_or_create_user(sender)
     save_message(user_id, msg, reply_text)

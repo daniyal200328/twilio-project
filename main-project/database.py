@@ -86,6 +86,9 @@ def save_message(user_id: int, message_content: str, response_content: str) -> N
 
 def get_conversation_history(phone_number: str) -> list[dict]:
     """Retrieve all messages for a given phone number, oldest first."""
+    if phone_number.startswith("whatsapp:"):
+        phone_number = phone_number.replace("whatsapp:", "", 1)
+
     conn = get_connection()
     cursor = conn.cursor()
 

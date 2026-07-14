@@ -2,8 +2,8 @@ import os
 from dotenv import load_dotenv
 from langchain_openai import AzureChatOpenAI
 from langchain.agents import create_agent
-from langchain_core.messages import HumanMessage
-
+from langchain_core.messages import HumanMessage, AIMessage
+from database import get_conversation_history
 from tools import all_tools
 
 load_dotenv()
@@ -20,6 +20,7 @@ system_prompt = (
     "Keep your responses friendly, clear, and brief. "
     "Use the available tools whenever the user's message matches their purpose. "
     "If no tool fits, just answer the question directly and naturally."
+    "Use the conversation history for context if relevant."
 )
 
 agent = create_agent(
@@ -29,29 +30,40 @@ agent = create_agent(
 )
 
 
-def get_agent_response(msg: str) -> str:
+
+
+def build_chat_history(phone_number: str, limit: int = 5) -> list:
+    """Fetch the last `limit` message/response pairs as LangChain message objects."""
+    history = get_conversation_history(phone_number)
+    recent = history[-limit:]
+
+    chat_history = []
+    for entry in recent:
+        chat_history.append(HumanMessage(content=entry["message_content"]))
+        chat_history.append(AIMessage(content=entry["response_content"]))
+
+    return chat_history
+
+
+
+def get_agent_response(msg: str, phone_number: str) -> str:
+
+
+    chat_history = build_chat_history(phone_number, limit=5)
+
+    print("this is chat history\n\n\n", chat_history)
+
+    messages = chat_history + [HumanMessage(content=msg)]
     
+    print("This is the message combnes wiht the New MSG", messages)
+    print("\n\n\n")
+
+
+
     response = agent.invoke(
         {
-            "messages": [HumanMessage(content=msg)]
+            "messages": messages
         })
 
-    # print("This is response = " , response)
-    # print("\n\n\n")
-
-    # print("Response type = " , type(response))
-    # print("\n\n\n")
-
-    # print("Response message All= " , response["messages"])
-    # print("\n\n\n")
-
-    # print("Response message at 0 = " , response["messages"][0])
-    # print("\n\n\n")
-
-    # print("Response message last = " , response["messages"][-1])
-    # print("\n\n\n")
-
-    # print("Response message content = " , response["messages"][-1].content)
-    # print("\n\n\n")
 
     return response["messages"][-1].content

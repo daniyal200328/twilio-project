@@ -63,6 +63,9 @@ def print_all_messages():
 
 
 def get_history_as_list(phone_number: str) -> list[dict]:
+
+    if phone_number.startswith("whatsapp:"):
+        phone_number = phone_number.replace("whatsapp:", "", 1)
     
     raw_history = get_conversation_history(phone_number)
 
